@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="t d">
+<title id="t">Fused output-head time relative to the unfused path</title>
+<desc id="d">Grouped bars per shape on H200 and B300 for verl torch, Triton, TileLang, cuTile and Liger, normalized to the unfused path.</desc>
+<style>.t{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#334155}.h{font-size:22px;font-weight:700;fill:#1e293b}.s{font-size:15px}.xs{font-size:13px;fill:#475569}.v{font-size:12px;fill:#334155}</style>
+<rect width="1600" height="900" fill="#ffffff"/>
+<text class="t h" x="40" y="48">Output head, forward + backward with entropy, relative to the unfused path (lower is faster)</text>
+<text class="t s" x="40" y="76">BF16, single GPU. The unfused path keeps the full logits and uses 3-16x the peak memory of Liger.</text>
+<text class="t h" x="110" y="118">H200</text>
+<line x1="110" x2="810" y1="740.0" y2="740.0" stroke="#e2e8f0" stroke-width="1"/>
+<text class="t xs" x="100" y="744.0" text-anchor="end">0x</text>
+<line x1="110" x2="810" y1="606.7" y2="606.7" stroke="#e2e8f0" stroke-width="1"/>
+<text class="t xs" x="100" y="610.7" text-anchor="end">1x</text>
+<line x1="110" x2="810" y1="473.3" y2="473.3" stroke="#e2e8f0" stroke-width="1"/>
+<text class="t xs" x="100" y="477.3" text-anchor="end">2x</text>
+<line x1="110" x2="810" y1="340.0" y2="340.0" stroke="#e2e8f0" stroke-width="1"/>
+<text class="t xs" x="100" y="344.0" text-anchor="end">3x</text>
+<line x1="110" x2="810" y1="206.7" y2="206.7" stroke="#e2e8f0" stroke-width="1"/>
+<text class="t xs" x="100" y="210.7" text-anchor="end">4x</text>
+<rect x="142.0" y="385.9" width="18" height="354.1" fill="#b8c2cf"/>
+<rect x="162.0" y="564.9" width="18" height="175.1" fill="#8aa6c9"/>
+<rect x="182.0" y="563.8" width="18" height="176.2" fill="#5778a1"/>
+<rect x="202.0" y="568.8" width="18" height="171.2" fill="#2f4f78"/>
+<rect x="222.0" y="589.5" width="18" height="150.5" fill="#3d7a37"/>
+<text class="t v" x="231.0" y="584.5" text-anchor="middle" style="fill:#2b4f28;font-weight:700">1.13</text>
+<text class="t xs" x="192.0" y="762.0" text-anchor="middle">Qwen3-8B</text>
+<text class="t xs" x="192.0" y="779.0" text-anchor="middle">8k tokens</text>
+<rect x="276.0" y="378.6" width="18" height="361.4" fill="#b8c2cf"/>
+<rect x="296.0" y="554.7" width="18" height="185.3" fill="#8aa6c9"/>
+<rect x="316.0" y="564.1" width="18" height="175.9" fill="#5778a1"/>
+<rect x="336.0" y="555.3" width="18" height="184.7" fill="#2f4f78"/>
+<rect x="356.0" y="587.5" width="18" height="152.5" fill="#3d7a37"/>
+<text class="t v" x="365.0" y="582.5" text-anchor="middle" style="fill:#2b4f28;font-weight:700">1.14</text>
+<text class="t xs" x="326.0" y="762.0" text-anchor="middle">Qwen3-8B</text>
+<text class="t xs" x="326.0" y="779.0" text-anchor="middle">32k tokens</text>
+<rect x="410.0" y="281.4" width="18" height="458.6" fill="#b8c2cf"/>
+<rect x="430.0" y="576.6" width="18" height="163.4" fill="#8aa6c9"/>
+<rect x="450.0" y="581.3" width="18" height="158.7" fill="#5778a1"/>
+<rect x="470.0" y="586.0" width="18" height="154.0" fill="#2f4f78"/>
+<rect x="490.0" y="586.1" width="18" height="153.9" fill="#3d7a37"/>
+<text class="t v" x="499.0" y="581.1" text-anchor="middle" style="fill:#2b4f28;font-weight:700">1.15</text>
+<text class="t xs" x="460.0" y="762.0" text-anchor="middle">Qwen3-30B-A3B</text>
+<text class="t xs" x="460.0" y="779.0" text-anchor="middle">32k tokens</text>
+<rect x="544.0" y="419.6" width="18" height="320.4" fill="#b8c2cf"/>
+<rect x="564.0" y="539.5" width="18" height="200.5" fill="#8aa6c9"/>
+<rect x="584.0" y="558.0" width="18" height="182.0" fill="#5778a1"/>
+<rect x="604.0" y="538.1" width="18" height="201.9" fill="#2f4f78"/>
+<rect x="624.0" y="570.5" width="18" height="169.5" fill="#3d7a37"/>
+<text class="t v" x="633.0" y="565.5" text-anchor="middle" style="fill:#2b4f28;font-weight:700">1.27</text>
+<text class="t xs" x="594.0" y="762.0" text-anchor="middle">DeepSeek-V3</text>
+<text class="t xs" x="594.0" y="779.0" text-anchor="middle">32k tokens</text>
+<rect x="678.0" y="398.9" width="18" height="341.1" fill="#b8c2cf"/>
+<rect x="698.0" y="543.0" width="18" height="197.0" fill="#8aa6c9"/>
+<rect x="718.0" y="560.0" width="18" height="180.0" fill="#5778a1"/>
+<rect x="738.0" y="550.3" width="18" height="189.7" fill="#2f4f78"/>
+<rect x="758.0" y="566.9" width="18" height="173.1" fill="#3d7a37"/>
+<text class="t v" x="767.0" y="561.9" text-anchor="middle" style="fill:#2b4f28;font-weight:700">1.30</text>
+<text class="t xs" x="728.0" y="762.0" text-anchor="middle">#8888 ref.</text>
+<text class="t xs" x="728.0" y="779.0" text-anchor="middle">64k tokens</text>
+<line x1="110" x2="810" y1="606.7" y2="606.7" stroke="#b05b3b" stroke-width="2" stroke-dasharray="7 5"/>
+<line x1="110" x2="810" y1="740.0" y2="740.0" stroke="#94a3b8" stroke-width="1.2"/>
+<text class="t h" x="870" y="118">B300</text>
+<line x1="870" x2="1570" y1="740.0" y2="740.0" stroke="#e2e8f0" stroke-width="1"/>
+<text class="t xs" x="860" y="744.0" text-anchor="end">0x</text>
+<line x1="870" x2="1570" y1="606.7" y2="606.7" stroke="#e2e8f0" stroke-width="1"/>
+<text class="t xs" x="860" y="610.7" text-anchor="end">1x</text>
+<line x1="870" x2="1570" y1="473.3" y2="473.3" stroke="#e2e8f0" stroke-width="1"/>
+<text class="t xs" x="860" y="477.3" text-anchor="end">2x</text>
+<line x1="870" x2="1570" y1="340.0" y2="340.0" stroke="#e2e8f0" stroke-width="1"/>
+<text class="t xs" x="860" y="344.0" text-anchor="end">3x</text>
+<line x1="870" x2="1570" y1="206.7" y2="206.7" stroke="#e2e8f0" stroke-width="1"/>
+<text class="t xs" x="860" y="210.7" text-anchor="end">4x</text>
+<rect x="902.0" y="314.6" width="18" height="425.4" fill="#b8c2cf"/>
+<rect x="922.0" y="509.0" width="18" height="231.0" fill="#8aa6c9"/>
+<rect x="942.0" y="588.3" width="18" height="151.7" fill="#5778a1"/>
+<rect x="962.0" y="580.9" width="18" height="159.1" fill="#2f4f78"/>
+<rect x="982.0" y="589.3" width="18" height="150.7" fill="#3d7a37"/>
+<text class="t v" x="991.0" y="584.3" text-anchor="middle" style="fill:#2b4f28;font-weight:700">1.13</text>
+<text class="t xs" x="952.0" y="762.0" text-anchor="middle">Qwen3-8B</text>
+<text class="t xs" x="952.0" y="779.0" text-anchor="middle">8k tokens</text>
+<rect x="1036.0" y="300.5" width="18" height="439.5" fill="#b8c2cf"/>
+<rect x="1056.0" y="490.2" width="18" height="249.8" fill="#8aa6c9"/>
+<rect x="1076.0" y="589.3" width="18" height="150.7" fill="#5778a1"/>
+<rect x="1096.0" y="567.7" width="18" height="172.3" fill="#2f4f78"/>
+<rect x="1116.0" y="585.0" width="18" height="155.0" fill="#3d7a37"/>
+<text class="t v" x="1125.0" y="580.0" text-anchor="middle" style="fill:#2b4f28;font-weight:700">1.16</text>
+<text class="t xs" x="1086.0" y="762.0" text-anchor="middle">Qwen3-8B</text>
+<text class="t xs" x="1086.0" y="779.0" text-anchor="middle">32k tokens</text>
+<rect x="1170.0" y="195.1" width="18" height="544.9" fill="#b8c2cf"/>
+<rect x="1190.0" y="539.3" width="18" height="200.7" fill="#8aa6c9"/>
+<rect x="1210.0" y="615.0" width="18" height="125.0" fill="#5778a1"/>
+<rect x="1230.0" y="605.4" width="18" height="134.6" fill="#2f4f78"/>
+<rect x="1250.0" y="606.4" width="18" height="133.6" fill="#3d7a37"/>
+<text class="t v" x="1259.0" y="601.4" text-anchor="middle" style="fill:#2b4f28;font-weight:700">1.00</text>
+<text class="t xs" x="1220.0" y="762.0" text-anchor="middle">Qwen3-30B-A3B</text>
+<text class="t xs" x="1220.0" y="779.0" text-anchor="middle">32k tokens</text>
+<rect x="1304.0" y="381.1" width="18" height="358.9" fill="#b8c2cf"/>
+<rect x="1324.0" y="473.5" width="18" height="266.5" fill="#8aa6c9"/>
+<rect x="1344.0" y="576.2" width="18" height="163.8" fill="#5778a1"/>
+<rect x="1364.0" y="546.8" width="18" height="193.2" fill="#2f4f78"/>
+<rect x="1384.0" y="580.2" width="18" height="159.8" fill="#3d7a37"/>
+<text class="t v" x="1393.0" y="575.2" text-anchor="middle" style="fill:#2b4f28;font-weight:700">1.20</text>
+<text class="t xs" x="1354.0" y="762.0" text-anchor="middle">DeepSeek-V3</text>
+<text class="t xs" x="1354.0" y="779.0" text-anchor="middle">32k tokens</text>
+<rect x="1438.0" y="349.4" width="18" height="390.6" fill="#b8c2cf"/>
+<rect x="1458.0" y="484.3" width="18" height="255.7" fill="#8aa6c9"/>
+<rect x="1478.0" y="585.6" width="18" height="154.4" fill="#5778a1"/>
+<rect x="1498.0" y="559.0" width="18" height="181.0" fill="#2f4f78"/>
+<rect x="1518.0" y="593.3" width="18" height="146.7" fill="#3d7a37"/>
+<text class="t v" x="1527.0" y="588.3" text-anchor="middle" style="fill:#2b4f28;font-weight:700">1.10</text>
+<text class="t xs" x="1488.0" y="762.0" text-anchor="middle">#8888 ref.</text>
+<text class="t xs" x="1488.0" y="779.0" text-anchor="middle">64k tokens</text>
+<line x1="870" x2="1570" y1="606.7" y2="606.7" stroke="#b05b3b" stroke-width="2" stroke-dasharray="7 5"/>
+<line x1="870" x2="1570" y1="740.0" y2="740.0" stroke="#94a3b8" stroke-width="1.2"/>
+<rect x="110" y="842" width="18" height="18" fill="#b8c2cf"/>
+<text class="t s" x="136" y="856">verl torch</text>
+<rect x="266" y="842" width="18" height="18" fill="#8aa6c9"/>
+<text class="t s" x="292" y="856">verl Triton</text>
+<rect x="431" y="842" width="18" height="18" fill="#5778a1"/>
+<text class="t s" x="457" y="856">verl TileLang</text>
+<rect x="614" y="842" width="18" height="18" fill="#2f4f78"/>
+<text class="t s" x="640" y="856">verl cuTile (#8864)</text>
+<rect x="851" y="842" width="18" height="18" fill="#3d7a37"/>
+<text class="t s" x="877" y="856">Liger</text>
+<line x1="962" x2="992" y1="851" y2="851" stroke="#b05b3b" stroke-width="2" stroke-dasharray="7 5"/>
+<text class="t s" x="1000" y="856">unfused path = 1.0</text>
+</svg>

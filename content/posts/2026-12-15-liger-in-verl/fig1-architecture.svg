@@ -1,0 +1,193 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">Where Liger runs in a verl RL step</title>
+  <desc id="desc">One verl RL step: rollout, rewards and advantages, learner forward and backward, optimizer and weight sync. Inside the learner, Liger patches RMSNorm, RoPE and SwiGLU in supported Hugging Face models under FSDP, and provides one of several backends behind verl's fused output head. Liger's single-GPU frontend dispatches to CuTe DSL on Hopper and Blackwell, cuTile when opted in, or a PyTorch fallback. Its tensor-parallel frontend uses CUDA and NVSHMEM kernels on Hopper and Blackwell. The PPO or GRPO loss, backward, gradient sync and optimizer stay in verl and its training engine.</desc>
+  <defs>
+    <marker id="arr" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#536174"/>
+    </marker>
+    <style>
+      .t { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+      .mono { font-family: "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace; }
+      .h { font-size: 17px; font-weight: 700; }
+      .s { font-size: 14px; }
+      .xs { font-size: 13px; }
+      .b { font-weight: 700; }
+      .lab { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; fill: #64748b; }
+      .liger { fill: #e8f3e6; stroke: #3d7a37; stroke-width: 1.6; }
+      .ligerp { fill: #f3f9f1; stroke: #3d7a37; stroke-width: 1.6; }
+      .verl { fill: #e3ecf8; stroke: #5778a1; stroke-width: 1.6; }
+      .alt { fill: #f2f6fb; stroke: #8aa6c9; stroke-width: 1.3; }
+      .other { fill: #f1f5f9; stroke: #9aa8b8; stroke-width: 1.3; }
+      .cont { fill: #fbfcfe; stroke: #cbd5e1; stroke-width: 1.2; }
+      .tl { fill: #2b4f28; }
+      .tv { fill: #1e3a5f; }
+      .to { fill: #334155; }
+      .tm { fill: #475569; }
+      .ln { stroke: #536174; stroke-width: 1.6; fill: none; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1600" height="900" fill="#ffffff"/>
+
+  <!-- One RL step -->
+  <rect x="20" y="20" width="1560" height="180" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text class="t lab" x="44" y="48">ONE RL STEP IN VERL</text>
+
+  <rect class="other" x="50" y="66" width="300" height="72" rx="7"/>
+  <text class="t h to" x="200" y="97" text-anchor="middle">Rollout</text>
+  <text class="t s to" x="200" y="120" text-anchor="middle">vLLM · SGLang</text>
+
+  <rect class="verl" x="420" y="66" width="300" height="72" rx="7"/>
+  <text class="t h tv" x="570" y="97" text-anchor="middle">Rewards + advantages</text>
+  <text class="t s tv" x="570" y="120" text-anchor="middle">verl</text>
+
+  <rect x="790" y="66" width="420" height="72" rx="7" fill="#e8f3e6" stroke="#3d7a37" stroke-width="2.6"/>
+  <text class="t h tl" x="1000" y="97" text-anchor="middle">Learner forward + backward</text>
+  <text class="t s tl" x="1000" y="120" text-anchor="middle">FSDP2 or Megatron · expanded below</text>
+
+  <rect class="verl" x="1280" y="66" width="270" height="72" rx="7"/>
+  <text class="t h tv" x="1415" y="97" text-anchor="middle">Optimizer + weight sync</text>
+  <text class="t s tv" x="1415" y="120" text-anchor="middle">verl · NCCL</text>
+
+  <line class="ln" x1="350" y1="102" x2="418" y2="102" marker-end="url(#arr)"/>
+  <line class="ln" x1="720" y1="102" x2="788" y2="102" marker-end="url(#arr)"/>
+  <line class="ln" x1="1210" y1="102" x2="1278" y2="102" marker-end="url(#arr)"/>
+  <path class="ln" d="M1415,138 V160 H200 V140" marker-end="url(#arr)"/>
+  <text class="t xs tm" x="808" y="182" text-anchor="middle">updated weights for the next rollout</text>
+
+  <!-- Inside the learner -->
+  <rect x="20" y="215" width="1560" height="665" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2"/>
+  <text class="t lab" x="44" y="243">INSIDE THE LEARNER (ACTOR AND REFERENCE PASSES)</text>
+
+  <!-- Transformer column -->
+  <rect class="cont" x="50" y="265" width="420" height="545" rx="8"/>
+  <text class="t h to" x="260" y="292" text-anchor="middle">Transformer</text>
+
+  <rect class="other" x="75" y="305" width="370" height="46" rx="6"/>
+  <text class="t s to b" x="260" y="333" text-anchor="middle">Embedding</text>
+
+  <rect x="65" y="365" width="390" height="300" rx="6" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text class="t xs tm" x="447" y="383" text-anchor="end">× N layers</text>
+
+  <rect class="liger" x="75" y="395" width="370" height="46" rx="6"/>
+  <text class="t s tl b" x="260" y="423" text-anchor="middle">RMSNorm</text>
+
+  <rect class="liger" x="75" y="455" width="110" height="60" rx="6"/>
+  <text class="t s tl b" x="130" y="490" text-anchor="middle">RoPE</text>
+  <rect class="other" x="195" y="455" width="250" height="60" rx="6"/>
+  <text class="t s to b" x="320" y="480" text-anchor="middle">Attention</text>
+  <text class="t xs to" x="320" y="502" text-anchor="middle">FlashAttention · SDPA · TE</text>
+
+  <rect class="liger" x="75" y="529" width="370" height="46" rx="6"/>
+  <text class="t s tl b" x="260" y="557" text-anchor="middle">RMSNorm</text>
+
+  <rect class="other" x="75" y="589" width="250" height="60" rx="6"/>
+  <text class="t s to b" x="200" y="614" text-anchor="middle">MLP projections</text>
+  <text class="t xs to" x="200" y="636" text-anchor="middle">cuBLAS · Transformer Engine</text>
+  <rect class="liger" x="335" y="589" width="110" height="60" rx="6"/>
+  <text class="t s tl b" x="390" y="624" text-anchor="middle">SwiGLU</text>
+
+  <rect class="liger" x="75" y="680" width="370" height="46" rx="6"/>
+  <text class="t s tl b" x="260" y="708" text-anchor="middle">Final RMSNorm</text>
+
+  <text class="t xs tm" x="260" y="756" text-anchor="middle">Liger patches supported Hugging Face models</text>
+  <text class="t xs tm" x="260" y="775" text-anchor="middle">under FSDP (use_liger). Megatron keeps</text>
+  <text class="t xs tm" x="260" y="794" text-anchor="middle">Transformer Engine for these layers.</text>
+
+  <!-- Output head column -->
+  <rect class="cont" x="500" y="265" width="630" height="545" rx="8"/>
+  <text class="t h to" x="815" y="292" text-anchor="middle">Output head</text>
+
+  <rect class="verl" x="530" y="305" width="570" height="58" rx="7"/>
+  <text class="t h tv" x="815" y="329" text-anchor="middle">verl fused output head</text>
+  <text class="t xs tv" x="815" y="351" text-anchor="middle">use_fused_kernels: true · impl_backend selects the implementation</text>
+
+  <path class="ln" d="M815,363 V378 M583,378 H1047 M583,378 V390 M699,378 V390 M815,378 V390 M931,378 V390 M1047,378 V390"/>
+
+  <rect class="alt" x="530" y="392" width="106" height="56" rx="6"/>
+  <text class="mono s tv b" x="583" y="416" text-anchor="middle">torch</text>
+  <text class="t xs tm" x="583" y="436" text-anchor="middle">in-tree</text>
+  <rect class="alt" x="646" y="392" width="106" height="56" rx="6"/>
+  <text class="mono s tv b" x="699" y="416" text-anchor="middle">triton</text>
+  <text class="t xs tm" x="699" y="436" text-anchor="middle">in-tree</text>
+  <rect class="alt" x="762" y="392" width="106" height="56" rx="6"/>
+  <text class="mono s tv b" x="815" y="416" text-anchor="middle">tilelang</text>
+  <text class="t xs tm" x="815" y="436" text-anchor="middle">in-tree</text>
+  <rect class="alt" x="878" y="392" width="106" height="56" rx="6" stroke-dasharray="5 4"/>
+  <text class="mono s tv b" x="931" y="416" text-anchor="middle">cutile</text>
+  <text class="t xs tm" x="931" y="436" text-anchor="middle">proposed</text>
+  <rect class="liger" x="994" y="392" width="106" height="56" rx="6" stroke-width="2.4"/>
+  <text class="mono s tl b" x="1047" y="416" text-anchor="middle">liger</text>
+  <text class="t xs tl" x="1047" y="436" text-anchor="middle">Liger-Kernel</text>
+
+  <line class="ln" x1="1047" y1="448" x2="1047" y2="476" marker-end="url(#arr)"/>
+
+  <rect class="ligerp" x="530" y="478" width="570" height="312" rx="8"/>
+  <text class="t h tl" x="815" y="505" text-anchor="middle">Liger fused linear scaled cross-entropy</text>
+  <line x1="815" y1="520" x2="815" y2="730" stroke="#9cc396" stroke-width="1.2"/>
+
+  <text class="t s tl b" x="672" y="538" text-anchor="middle">Single-GPU frontend (FSDP)</text>
+  <text class="t xs tl" x="548" y="570">Hopper → CuTe DSL (SM90)</text>
+  <text class="t xs tl" x="548" y="596">Blackwell, BF16 → CuTe DSL (SM100)</text>
+  <text class="t xs tl" x="548" y="622">opt-in → cuTile</text>
+  <text class="t xs tl" x="548" y="648">otherwise → PyTorch fallback</text>
+  <text class="t xs tm" x="548" y="690">Full-vocabulary log-probability and</text>
+  <text class="t xs tm" x="548" y="709">entropy, without keeping [T, V] logits</text>
+
+  <text class="t s tl b" x="957" y="538" text-anchor="middle">TP frontend (Megatron)</text>
+  <text class="t xs tl" x="832" y="570">Hopper / Blackwell, BF16 →</text>
+  <text class="t xs tl" x="832" y="589">CUDA + NVSHMEM kernels</text>
+  <text class="t xs tl" x="832" y="622">otherwise → PyTorch TP fallback</text>
+  <text class="t xs tm" x="832" y="664">Vocabulary-sharded weights</text>
+  <text class="t xs tm" x="832" y="686">Global log-sum-exp across ranks</text>
+  <text class="t xs tm" x="832" y="708">dX reduced, dW stays local</text>
+
+  <text class="t xs tl" x="815" y="766" text-anchor="middle">Liger owns kernel choice; verl owns the integration contract.</text>
+
+  <!-- Loss and update column -->
+  <rect class="cont" x="1160" y="265" width="390" height="545" rx="8"/>
+  <text class="t h to" x="1355" y="292" text-anchor="middle">Loss and update</text>
+
+  <line class="ln" x1="1100" y1="334" x2="1178" y2="334" marker-end="url(#arr)"/>
+
+  <rect class="verl" x="1180" y="305" width="350" height="58" rx="7"/>
+  <text class="t s tv b" x="1355" y="329" text-anchor="middle">Per-token outputs</text>
+  <text class="t xs tv" x="1355" y="350" text-anchor="middle">token log-probabilities + entropy</text>
+
+  <line class="ln" x1="1355" y1="363" x2="1355" y2="398" marker-end="url(#arr)"/>
+  <rect class="verl" x="1180" y="400" width="350" height="70" rx="7"/>
+  <text class="t s tv b" x="1355" y="428" text-anchor="middle">PPO / GRPO loss</text>
+  <text class="t xs tv" x="1355" y="451" text-anchor="middle">advantages · clipping · KL · aggregation</text>
+
+  <line class="ln" x1="1355" y1="470" x2="1355" y2="505" marker-end="url(#arr)"/>
+  <rect class="verl" x="1180" y="507" width="350" height="70" rx="7"/>
+  <text class="t s tv b" x="1355" y="535" text-anchor="middle">Backward</text>
+  <text class="t xs tv" x="1355" y="558" text-anchor="middle">custom autograd recomputes logits</text>
+
+  <line class="ln" x1="1180" y1="542" x2="1102" y2="542" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+  <text class="t xs tm" x="1141" y="532" text-anchor="middle">grads</text>
+
+  <line class="ln" x1="1355" y1="577" x2="1355" y2="612" marker-end="url(#arr)"/>
+  <rect class="other" x="1180" y="614" width="350" height="70" rx="7"/>
+  <text class="t s to b" x="1355" y="642" text-anchor="middle">Gradient sync + optimizer</text>
+  <text class="t xs to" x="1355" y="665" text-anchor="middle">FSDP2 · Megatron DP/TP · AdamW</text>
+
+  <text class="t xs tm" x="1355" y="740" text-anchor="middle">The RL objective stays in verl;</text>
+  <text class="t xs tm" x="1355" y="759" text-anchor="middle">Liger supplies the building block.</text>
+
+  <!-- Connectors drawn last so container fills do not hide them -->
+  <line class="ln" x1="470" y1="334" x2="528" y2="334" marker-end="url(#arr)"/>
+  <text class="t s tm" x="486" y="326" text-anchor="middle" font-style="italic">h</text>
+
+  <!-- Legend -->
+  <rect class="liger" x="50" y="836" width="22" height="16" rx="3"/>
+  <text class="t xs to" x="80" y="849">Liger</text>
+  <rect class="verl" x="150" y="836" width="22" height="16" rx="3"/>
+  <text class="t xs to" x="180" y="849">verl</text>
+  <rect class="alt" x="240" y="836" width="22" height="16" rx="3"/>
+  <text class="t xs to" x="270" y="849">verl in-tree backend</text>
+  <rect class="alt" x="430" y="836" width="22" height="16" rx="3" stroke-dasharray="4 3"/>
+  <text class="t xs to" x="460" y="849">proposed (open PR)</text>
+  <rect class="other" x="610" y="836" width="22" height="16" rx="3"/>
+  <text class="t xs to" x="640" y="849">Other libraries: PyTorch, FlashAttention, Transformer Engine, cuBLAS, NCCL, vLLM, SGLang</text>
+</svg>
