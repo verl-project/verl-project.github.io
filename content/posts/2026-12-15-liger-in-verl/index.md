@@ -66,10 +66,11 @@ less memory than the unfused path that most verl runs use today.
   the best of verl's Triton, TileLang and cuTile heads, Liger was 1.00–1.15×
   as fast on H200 and 0.94–1.05× on B300. Against verl's default fused head
   (`torch`) it was 1.9–4.1× faster.
-- **Tensor parallelism.** At 16k tokens per call, Liger's native
-  tensor-parallel head was the fastest on both GPUs: 16.2 ms at TP4 on B300,
-  against 17.7 ms for TileLang and 27.7 ms for Triton. TODO(rerun): larger
-  micro-batches after the per-call token limit is removed.
+- **Tensor parallelism.** At the Qwen3-8B shape, Liger's native
+  tensor-parallel head was the fastest on both GPUs at 16k and 32k tokens per
+  call: 33.7 ms at TP4 on B300 with 32k tokens, against 35.5 ms for TileLang and
+  56.1 ms for Megatron's default Triton head. At our largest shape, TileLang was
+  5–10% faster.
 - **Compile once, run any length.** Across eight different micro-batch sizes,
   Liger compiled once (7–9 s) and reused its kernels. The proposed verl cuTile
   head retuned for every new size, 80–129 s in total.
@@ -91,7 +92,8 @@ version and verl pin bump.
 Operator measurements use verl `main` at `22a8903`, verl
 [#8888](https://github.com/verl-project/verl/pull/8888) at `eb0f064` and
 [#8864](https://github.com/verl-project/verl/pull/8864) at `8376ebb`, and
-Liger `main` at `c541260` with liger-cute-kernels built from the same commit.
+Liger `main` at `c541260` with liger-cute-kernels built from the same commit;
+the tensor-parallel results use `80b1634`, which adds the fix described below.
 The software stack is PyTorch 2.13 with CUDA 13.0, Triton 3.7.1, TileLang
 0.1.15, cuda-tile 1.8.0, the CUTLASS Python DSL 4.8.0 and flash-attn 2.8.3, on
 NVIDIA driver 580. verl `main` pins `liger-kernel==0.8.4`; the Liger features
@@ -310,12 +312,13 @@ difference. TODO(release): whether verl passes `accum_dtype` by default.
 
 ### Output dtypes are part of the contract
 
-Liger returned per-token log-probabilities in FP32 but entropy in the input
-dtype, BF16. The kernels compute entropy accurately; the result is rounded on
-the way out. On our random inputs the entropy is about 11.9 nats, where BF16
-values are 0.0625 apart, so every Liger arm had a maximum entropy error of
-exactly 0.031 and a relative error of about 2 × 10⁻³. verl's fused heads return
-FP32 entropy, at 1.5 × 10⁻⁷. The unfused path also returns BF16 entropy, so
+Liger's single-GPU frontend returned per-token log-probabilities in FP32 but
+entropy in the input dtype, BF16. The kernels compute entropy accurately; the
+result is rounded on the way out. On our random inputs the entropy is about
+11.9 nats, where BF16 values are 0.0625 apart, so every single-GPU Liger arm
+had a maximum entropy error of exactly 0.031 and a relative error of about
+2 × 10⁻³. verl's fused heads and Liger's own tensor-parallel frontend return
+FP32 entropy, at about 1.5 × 10⁻⁷. The unfused path also returns BF16 entropy, so
 this is not a regression for most users, and for monitoring or an entropy
 bonus it does not matter. It does matter when training ranks tokens by entropy,
 for example to update only high-entropy tokens, because BF16 turns close
@@ -330,8 +333,15 @@ tokens, which capped a single call at about 128 tokens per SM: 16,896 tokens on
 H200 and 18,944 on B300, regardless of TP size or vocabulary. Larger calls
 stopped with an error instead of falling back, and the configuration step did
 not reject a larger `max_tokens`, so a verl job could pass setup and then fail
-on its first large micro-batch. TODO(release): describe the fix and re-run the
-32k and 64k TP cases.
+on its first large micro-batch.
+
+The fix ([Liger-Kernel#1723](https://github.com/linkedin/Liger-Kernel/pull/1723))
+splits an oversized forward into token chunks sized from the selected kernel's
+actual cluster occupancy, reuses the scratch buffers chunk by chunk on the same
+stream, and keeps the single-launch path for smaller inputs. It stays native,
+with no PyTorch fallback and no full-logits allocation. After the fix, calls of
+up to 65,536 tokens ran on both GPUs, and the 16k results matched the earlier
+kernel within 2%. TODO(release): Liger version that ships it.
 
 ### Choosing a backend explicitly
 
@@ -424,26 +434,32 @@ fastest everywhere: 1.00–1.15× the speed of verl's best head on H200, and
 
 ### Tensor parallelism
 
-| GPU, TP | Tokens | Unfused | verl Triton | verl TileLang | verl cuTile | Liger |
-|---|---:|---:|---:|---:|---:|---:|
-| B300, TP4 | 16k | 28.0 | 27.7 | 17.7 | 20.9 | **16.2** |
-| B300, TP2 | 16k | 56.0 | 54.5 | 33.9 | 39.4 | **33.5** |
-| H200, TP4 | 16k | 46.1 | 40.8 | 41.2 | 39.1 | **36.4** |
-| B300, TP4 | 32k | 56.8 | 56.0 | **35.3** | 39.5 | TODO(rerun) |
-| H200, TP4 | 32k | 92.2 | **82.1** | 84.5 | 84.3 | TODO(rerun) |
-| B300, TP4 | 64k | 105.6 | 127.6 | **71.3** | 83.5 | TODO(rerun) |
-| H200, TP4 | 64k | 176.5 | 184.0 | **161.9** | 183.3 | TODO(rerun) |
+| GPU, TP | Shape, tokens | Unfused | verl Triton | verl TileLang | verl cuTile | Liger | Liger workspace, GiB |
+|---|---|---:|---:|---:|---:|---:|---:|
+| B300, TP4 | Qwen3-8B, 16k | 28.1 | 27.7 | 17.8 | 20.0 | **16.4** | 4.4 |
+| B300, TP4 | Qwen3-8B, 32k | 57.0 | 56.1 | 35.5 | 39.7 | **33.7** | 5.4 |
+| B300, TP4 | #8888 reference, 64k | 106 | 128 | **71.7** | 83.6 | 79.5 | 9.4 |
+| B300, TP2 | Qwen3-8B, 16k | 55.9 | 54.4 | 33.6 | 39.3 | **32.5** | 4.7 |
+| B300, TP2 | Qwen3-8B, 32k | 113 | 109 | **66.3** | 76.6 | **66.3** | 5.7 |
+| B300, TP2 | #8888 reference, 64k | 212 | 232 | **139** | 166 | 152 | 9.6 |
+| H200, TP4 | Qwen3-8B, 16k | 45.5 | 40.4 | 41.0 | 38.8 | **36.2** | 4.0 |
+| H200, TP4 | Qwen3-8B, 32k | 91.4 | 81.6 | 83.5 | 83.8 | **74.3** | 5.0 |
+| H200, TP4 | #8888 reference, 64k | 175 | 182 | **161** | 179 | 169 | 9.0 |
 
 *Table 5. Forward plus backward time in ms, including the all-reduce of the
-input gradient. The 32k and 64k rows exceed the per-call limit of the kernel we
-measured.*
+input gradient. The Qwen3-8B vocabulary is padded to 152,064 so it divides
+evenly across ranks. The last column is NVSHMEM workspace per GPU that
+PyTorch's memory statistics do not include.*
 
-Within its token limit, Liger's native kernel was the fastest head on both
-GPUs and 1.7× faster than Megatron's default Triton head on B300, consistent
-with what #7945 reported. It also used the least PyTorch memory per rank
-(0.9 GiB at TP4, against 6.6 GiB unfused), but it reserves a further
-4.0–4.7 GiB of NVSHMEM workspace per GPU that PyTorch does not see. Budget for
-it when sizing micro-batches.
+At the Qwen3-8B shape, Liger's native kernel was the fastest head on both GPUs
+at 16k and 32k tokens, tied with TileLang once, and 1.6–1.7× faster than
+Megatron's default Triton head on B300, consistent with what #7945 reported. At
+the largest shape, with 64k tokens and hidden size 5,120, TileLang was 5–10%
+faster, while Liger stayed 1.1–1.6× faster than Triton. Liger also used the
+least PyTorch memory per rank (0.9–2.5 GiB, against 6.6–41 GiB unfused), but it
+reserves NVSHMEM workspace that grows with the configured `max_tokens`, from
+about 4 GiB at 16k tokens to about 9 GiB at 64k. Budget for it when sizing
+micro-batches.
 
 ### Changing micro-batch sizes
 
@@ -522,9 +538,9 @@ Earlier contributor measurements already show why all three levels matter:
 - **For dynamic batching, prefer a backend that compiles once.** Liger and
   TileLang do; the proposed cuTile head retunes for each new micro-batch size.
 - **For Megatron TP on Hopper or Blackwell,** Liger's native head was the
-  fastest within its per-call token limit. Keep `max_token_len_per_gpu` (times
-  the context-parallel size) under the limit, and leave room for the NVSHMEM
-  workspace. TODO(rerun): update after the limit is removed.
+  fastest at the Qwen3-8B shape and 1.1–1.7× faster than the default Triton
+  head everywhere. Use a Liger release that includes #1723, and leave room for
+  its NVSHMEM workspace, which grows with `max_token_len_per_gpu`.
 - **If you need exact entropy values or FP32-quality weight gradients,** set
   `accum_dtype` and use a release that returns FP32 entropy. TODO(release)
 - **Per-token top-k log-probabilities** (distillation, score centering): use
@@ -545,7 +561,7 @@ would always win, and no default would install native packages silently.
 
 The operator results suggest where to start. On Hopper, Liger, with its default or its cuTile implementation, was the
 fastest fused head at every shape we measured, and its native tensor-parallel head led
-on both GPUs within its token limit. On B300 with one GPU, Liger and verl's
+on both GPUs at the Qwen3-8B shape, while TileLang led at the largest shape. On B300 with one GPU, Liger and verl's
 TileLang head are within 7% of each other in both directions, so there is no
 strong case for either as the default yet. verl's own heads keep improving
 ([#8888](https://github.com/verl-project/verl/pull/8888),
@@ -576,8 +592,8 @@ python3 -m verl.trainer.main_ppo \
   full logits cannot use them.
 - On Megatron, Liger replaces only the output head; Transformer Engine keeps
   the transformer layers.
-- The native tensor-parallel kernels keep 4.0–4.7 GiB of NVSHMEM workspace per
-  GPU resident through offload, and DeepEP V1 cross-node RDMA sharing the
+- The native tensor-parallel kernels keep 4–10 GiB of NVSHMEM workspace per
+  GPU, depending on the configured token capacity, resident through offload, and DeepEP V1 cross-node RDMA sharing the
   NVSHMEM runtime is not supported. On one node, set
   `NVSHMEM_REMOTE_TRANSPORT=none` if NVSHMEM's InfiniBand setup fails on your
   cluster. TODO(release): drop if Liger handles this.
