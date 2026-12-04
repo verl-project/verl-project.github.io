@@ -100,13 +100,13 @@
 
   <rect class="verl" x="530" y="305" width="570" height="58" rx="7"/>
   <text class="t h tv" x="815" y="329" text-anchor="middle">verl fused output head</text>
-  <text class="t xs tv" x="815" y="351" text-anchor="middle">use_fused_kernels: true · impl_backend selects the implementation</text>
+  <text class="t xs tv" x="815" y="351" text-anchor="middle">auto selects TileLang on NVIDIA when installed</text>
 
   <path class="ln" d="M815,363 V378 M583,378 H1047 M583,378 V390 M699,378 V390 M815,378 V390 M931,378 V390 M1047,378 V390"/>
 
   <rect class="alt" x="530" y="392" width="106" height="56" rx="6"/>
   <text class="mono s tv b" x="583" y="416" text-anchor="middle">torch</text>
-  <text class="t xs tm" x="583" y="436" text-anchor="middle">in-tree</text>
+  <text class="t xs tm" x="583" y="436" text-anchor="middle">legacy</text>
   <rect class="alt" x="646" y="392" width="106" height="56" rx="6"/>
   <text class="mono s tv b" x="699" y="416" text-anchor="middle">triton</text>
   <text class="t xs tm" x="699" y="436" text-anchor="middle">in-tree</text>
