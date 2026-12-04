@@ -12,7 +12,6 @@ tags:
   - performance
 math: true
 toc: true
-draft: true
 ---
 
 On DeepSeek-V4-Flash (43 layers) and DeepSeek-V4.1-Flash (40 layers), LoRA GRPO runs
