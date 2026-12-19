@@ -4,9 +4,19 @@ date: 2026-12-19
 authors:
   - "Xueying Lu"
   - "Yiming Yue"
+  - "Fedor Borisyuk"
+  - "Jari Kolehmainen"
+  - "Raghavan Muthuregunathan"
+  - "18lyb12"
+  - "hxw12219"
+  - "igorlapchuk86"
 author_links:
   "Xueying Lu": "https://github.com/eteluna"
   "Yiming Yue": "https://github.com/yueyiming2009"
+  "Jari Kolehmainen": "https://github.com/kolehma8"
+  "18lyb12": "https://github.com/18lyb12"
+  "hxw12219": "https://github.com/hxw12219"
+  "igorlapchuk86": "https://github.com/igorlapchuk86"
 summary: "verl-genrank trains LLM rankers with RL on unmodified verl. A 3B setwise ranker beats Rank-R1 trained on the same MS MARCO data with a third of the tokens, and transfers to BRIGHT and BEIR at 3B, 7B and 14B."
 image: "cover.png"
 tags:
@@ -414,12 +424,6 @@ requests are welcome; see
 - **One pinned stack.** verl-genrank runs on one verl commit and vLLM 0.23.0. Other
   vLLM versions are rejected until they pass the GPU and capture tests.
 
-## Contributors
+## Acknowledgments
 
-Thanks to everyone who wrote, reviewed and supported verl-genrank v0.1.0: Fedor
-Borisyuk, Jari Kolehmainen ([@kolehma8](https://github.com/kolehma8)), Xueying Lu
-([@eteluna](https://github.com/eteluna)), Raghavan Muthuregunathan, Yiming Yue
-([@yueyiming2009](https://github.com/yueyiming2009)),
-[@18lyb12](https://github.com/18lyb12), [@hxw12219](https://github.com/hxw12219),
-[@igorlapchuk86](https://github.com/igorlapchuk86) and
-[@wuxibin89](https://github.com/wuxibin89).
+Thanks to [@wuxibin89](https://github.com/wuxibin89) for contributing to verl-genrank.
