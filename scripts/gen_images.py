@@ -149,6 +149,12 @@ TARGETS: list[tuple[str, str, str, str]] = [
         "Announcement",
         "verl now has its own blog.",
     ),
+    (
+        "content/posts/2026-12-19-verl-genrank-v0-1-0/cover.png",
+        "verl-genrank v0.1.0",
+        "Release",
+        "Reinforcement learning for generative rankers on unmodified verl.",
+    ),
 ]
 
 
