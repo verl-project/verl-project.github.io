@@ -33,7 +33,7 @@ DeepSeek-V4 combines manifold-constrained hyper-connections (mHC), compressed sp
 For an unchanged policy, the expected ratio is:
 
 $$
-r_t = \exp\left(\log p_{\mathrm{actor}}(y_t\mid x,y_{<t})-\log p_{\mathrm{rollout}}(y_t\mid x,y_{<t})\right)=1.
+r_t = \exp\left(\log p_{\mathrm{actor}}(y_t\mid x,y_{\lt t})-\log p_{\mathrm{rollout}}(y_t\mid x,y_{\lt t})\right)=1.
 $$
 
 We compare raw FP32 log-probabilities for valid response tokens at the same policy version. The implementation in the [dsv4-rocm branch](https://github.com/RL-Align/RL-Kernel/tree/dsv4-rocm) follows these principles:
