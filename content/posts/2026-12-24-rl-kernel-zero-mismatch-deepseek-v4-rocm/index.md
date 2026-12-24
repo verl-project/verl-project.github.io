@@ -16,7 +16,6 @@ tags:
   - performance
 math: true
 toc: true
-draft: true
 ---
 
 **Train–rollout consistency for DeepSeek-V4-Flash across three two-node parallel configurations on AMD ROCm.** In collaboration with AMD, we evaluated train–rollout log-probability consistency using 16 AMD Instinct MI308X GPUs in three parallel configurations: M2F-1 (Actor EP8 / Rollout TP8), M2F-2 (Actor EP8 / Rollout TP4) and M2F-3 (Actor EP4 / Rollout TP8), all with Actor TP1/PP2 and Rollout PP1/EP1. All three reported a mean absolute log-probability difference of zero.
