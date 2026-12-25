@@ -14,7 +14,7 @@ math: false
 toc: true
 ---
 
-With `true_on_policy` enabled, the Qwen3-Omni thinker in [verl-omni](https://github.com/verl-project/verl-omni) reproduced all 229,376 token log-probabilities recorded by [vLLM-Omni](https://github.com/vllm-project/vllm-omni) over seven steps of low-rank adaptation (LoRA). Mean step time on two H20 GPUs increased from 29.37 to 34.18 seconds.
+With `true_on_policy` enabled, the Qwen3-Omni thinker in [verl-omni](https://github.com/verl-project/verl-omni) reproduced all 229,376 token log-probabilities recorded by [vLLM-Omni](https://github.com/vllm-project/vllm-omni) over seven steps of low-rank adaptation (LoRA). Mean step time on two H20 GPUs increased from 29.37 to 34.18 seconds. With the rollout kernels described [below](#rollout-kernels), the same workload took 28.64 seconds on vLLM 0.35.0, against 29.74 for its baseline.
 
 In on-policy reinforcement learning, the old policy in the loss is the policy that generated the data. In practice, a single policy often has two implementations. vLLM-Omni samples one token at a time. The training model, or _actor_, scores complete responses. Given the same weights and context, do the two engines assign the same probability to a token?
 
@@ -163,13 +163,37 @@ The rollout engine runs a decoding step for each token it generates. The actor m
 
 Once sampling and recomputation agree bit for bit, the trainer can use `rollout_log_probs` directly as `old_log_probs` and skip one actor forward pass. Enabling `bypass_mode` brought step time for long responses down to 32.54 seconds, reducing the overhead from 16% to 11%.
 
-**Training the experts.** The third group keeps the expert weights fixed and updates the rest of the model. The fourth updates the experts too. To fit the model and optimizer state on four H20s, the trainer offloads parameters and optimizer state to host memory between phases. With `true_on_policy` enabled, recomputation, the actor update and weight sync together take 62.28 seconds in this group, up from 12.96 seconds with frozen experts.
+**Training the experts.** The third group keeps the expert weights fixed and updates the rest of the model. The fourth updates the experts too. To fit the model and optimizer state on four H20s, the trainer offloads parameters and optimizer state to host memory between phases. With `true_on_policy` enabled, recomputation, the actor update and weight sync together take 62.3 seconds in this group, up from 13.0 seconds with frozen experts.
 
 **Why did the actor get faster?** In the long-response LoRA run, recomputation fell from 2.52 to 1.84 seconds and the update from 8.56 to 6.62 seconds. The extra expert pass adds work, but both phases also compute log-probs. A separate actor profile showed 4,198 calls to `log_softmax` in one baseline update. The V1-compatible path applies `log_softmax` to a block of rows at a time, cutting that per-row overhead in both phases.
 
+## Rollout kernels that keep the bits {#rollout-kernels}
+
+Where does the extra generation time in Figure 3 go? A profile of the rollout pointed to two kernels that batch-invariant mode swaps in.
+
+The first is the dense matmul. With `VLLM_BATCH_INVARIANT=1`, vLLM sends every unquantized linear layer through a Triton kernel instead of cuBLAS. For a decode batch of 32 tokens, one call to the attention output projection took 77 microseconds in the Triton kernel and 10 in cuBLAS.
+
+The second is the fused MoE kernel. Batch-invariant mode fixes its tile sizes and pads the rows routed to each expert to a multiple of 64. A decode batch of 32 tokens with 8 experts per token spreads 256 rows over 128 experts, about two rows per expert.
+
+Does the rollout need either choice to match the actor? The actor's `nn.Linear` already calls `F.linear`, which runs on cuBLAS. On Hopper, batch-invariant mode turns off split-K in cuBLAS. With that setting, `F.linear` returned the same bits for a row at each of 26 batch sizes from 1 to 20,000 on the thinker's projection shapes, and those bits matched the Triton kernel's. The rollout can therefore make the same call as the actor.
+
+For the experts, twelve tile configurations produced identical rows at 15 batch sizes from 1 to 4,096. A 16-row tile is faster than the 64-row default up to 256 tokens, at 503 against 631 microseconds per call for 256 tokens, and slower beyond that. The rollout uses it for batches of at most 256 tokens.
+
+[verl-omni #1203](https://github.com/verl-project/verl-omni/pull/1203) makes both changes without touching vLLM or vLLM-Omni. A subclass of vLLM-Omni's thinker replaces the linear method of the attention projections and the LM head, and the forward of the MoE block. vLLM loads the class through its plugin entry point, and the rollout adapter selects it when `true_on_policy` is enabled.
+
+The batch-size check sits inside a custom op. With the check in the module's `forward`, a rollout at TP=1 stayed at 1,199 tokens per second, the rate of the linear change alone. Moving the check into the op raised it to 1,567.
+
+{{< figure src="step_time_kernels.svg" alt="Time spent on generation, log-prob recomputation, actor updates and weight sync across three workloads, before and after the rollout kernel change." caption="**Figure 4.** Mean time per phase over steps 2 through 7 on two H20s, with 16 prompts and two responses per prompt, rollout TP=2 and vLLM 0.35.0. B runs vLLM-Omni's thinker class and C the subclass. Each bar is one run. The baseline had true_on_policy and batch invariance disabled." >}}
+
+**Long responses.** For 1,024-token LoRA responses, generation fell from 21.03 to 15.85 seconds, against 10.80 for the baseline. Mean step time went from 33.77 to 28.64 seconds, against 29.74 for the baseline. With `bypass_mode`, the step took 26.76 seconds. With frozen experts, step time went from 34.01 to 29.19 seconds, against 28.12 for the baseline.
+
+**Short responses.** At natural length, generation fell from 3.26 to 2.83 seconds and step time from 10.92 to 10.49 seconds.
+
+Generation is still slower than the baseline. RMSNorm, RoPE and routing follow Transformers' order of operations as separate custom ops. In a rollout profile at TP=1, these small kernels took 616 milliseconds over 323,011 launches, against 162 milliseconds over 66,790 for the baseline.
+
 ## Enabling bitwise agreement in verl-omni {#status-and-thanks}
 
-For text-only training on the Qwen3-Omni thinker, the [configuration guide](https://github.com/verl-project/verl-omni/blob/main/docs/algo/true_on_policy.md) covers [full-parameter training at TP=1](https://github.com/verl-project/verl-omni/pull/898). The LoRA and actor-side TP examples use [verl-omni #952](https://github.com/verl-project/verl-omni/pull/952), still under review. Rollout TP above 1 also requires [vLLM-Omni #11051](https://github.com/vllm-project/vllm-omni/pull/11051).
+For text-only training on the Qwen3-Omni thinker, the [configuration guide](https://github.com/verl-project/verl-omni/blob/main/docs/algo/true_on_policy.md) covers [full-parameter training at TP=1](https://github.com/verl-project/verl-omni/pull/898). The LoRA and actor-side TP examples use [verl-omni #952](https://github.com/verl-project/verl-omni/pull/952), still under review. Rollout TP above 1 also requires [vLLM-Omni #11051](https://github.com/vllm-project/vllm-omni/pull/11051). The rollout kernels in Figure 4 come from [verl-omni #1203](https://github.com/verl-project/verl-omni/pull/1203) and apply to thinker-only rollouts.
 
 On Hopper, use the unquantized Triton MoE backend (`--moe-backend triton`) and enable both `actor_rollout_ref.model.true_on_policy=true` and `actor_rollout_ref.actor.fsdp_config.batch_invariant=true`. For LoRA, use FSDP2 and set `actor_rollout_ref.model.lora.merge=true`. The synchronous trainer needs rollout log-probs (`actor_rollout_ref.rollout.calculate_log_probs=true`), `temperature=1`, `top_p=1`, `top_k=-1` and prefix caching disabled.
 
